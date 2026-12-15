@@ -2,6 +2,9 @@ import { defineConfig } from 'vitest/config';
 import { resolve } from 'node:path';
 
 export default defineConfig({
+  // Prevent Vite from walking up to the Next.js frontend postcss/tailwind config.
+  root: __dirname,
+  css: { postcss: { plugins: [] } },
   test: {
     globals: true,
     environment: 'node',

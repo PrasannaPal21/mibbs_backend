@@ -12,7 +12,8 @@ import { TimeoutInterceptor } from './common/interceptors/timeout.interceptor';
 import type { Env } from './config/env.schema';
 
 async function bootstrap() {
-  const app = await NestFactory.create(AppModule, { bufferLogs: true });
+  // rawBody is required for Meta WhatsApp webhook HMAC verification.
+  const app = await NestFactory.create(AppModule, { bufferLogs: true, rawBody: true });
 
   app.useLogger(app.get(Logger));
 

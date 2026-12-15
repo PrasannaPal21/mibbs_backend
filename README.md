@@ -51,9 +51,27 @@ Readiness: <http://localhost:4000/v1/health/ready>
 src/
   config/           env validation (Zod)
   common/           prisma, redis, filters, interceptors, decorators
-  modules/          feature modules (health, auth, questionnaire, ...)
+  modules/          feature modules (health, auth, questionnaire, whatsapp-bot, ...)
   providers/        pluggable external integrations (AI, WhatsApp, Email, SMS)
 prisma/
   schema.prisma     full data model
   seed.ts           Challenge × Objective matrix seed.
+docs/
+  whatsapp-cloud-api.md   Cloud API setup + what code vs ops owns
 ```
+
+## WhatsApp
+
+Provider-neutral bot + outbound adapters live under `providers/whatsapp` and `modules/whatsapp-bot`.
+
+| Provider (`WHATSAPP_PROVIDER`) | Role |
+| --- | --- |
+| `stub` (default) | Local/dev — logs outbound, no network |
+| `msg91` | Template outbound notifications / OTP best-effort |
+| `waha` | WAHA Docker HTTP API (free-form text) |
+| `meta` | Meta Cloud API adapter + webhook scaffold + Embedded Signup |
+
+Enabling production Cloud API requires manual Meta Business / WABA / phone / template setup — see [`docs/whatsapp-cloud-api.md`](docs/whatsapp-cloud-api.md). Do not put secrets in git; use `.env.example` placeholders only.
+
+Webhook (Meta): `GET|POST /v1/webhook/whatsapp/meta`  
+Handoff redeem: `POST /v1/whatsapp/handoff/redeem`

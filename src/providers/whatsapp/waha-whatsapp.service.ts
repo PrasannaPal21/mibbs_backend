@@ -3,6 +3,7 @@ import { ConfigService } from '@nestjs/config';
 import axios, { AxiosError } from 'axios';
 import type { Env } from '../../config/env.schema';
 import { SendWhatsappInput, WhatsappProvider } from './whatsapp.interface';
+import type { OutboundMessage, SendResult } from './whatsapp.types';
 
 /**
  * WAHA (WhatsApp HTTP API) provider.
@@ -38,13 +39,34 @@ export class WahaWhatsappService implements WhatsappProvider {
     );
   }
 
-  async send(input: SendWhatsappInput): Promise<{ success: boolean; data?: any }> {
-    const chatId = this.toChatId(input.to);
+  supportsDocuments(): boolean {
+    return false;
+  }
 
-    // WAHA doesn't support Business templates — render a text message instead
-    const text = input.templateId
-      ? this.renderTemplateMessage(input.templateId, input.params)
-      : input.body ?? '';
+  async send(input: SendWhatsappInput): Promise<SendResult> {
+    if (input.templateId) {
+      return this.sendMessage({
+        type: 'template',
+        to: input.to,
+        templateName: input.templateId,
+        bodyParams: Array.isArray(input.params) ? input.params : undefined,
+        tag: input.tag,
+      });
+    }
+    return this.sendMessage({
+      type: 'text',
+      to: input.to,
+      body: input.body ?? '',
+      tag: input.tag,
+    });
+  }
+
+  async sendMessage(message: OutboundMessage): Promise<SendResult> {
+    const chatId = this.toChatId(message.to);
+    const text =
+      message.type === 'template'
+        ? this.renderTemplateMessage(message.templateName, message.bodyParams)
+        : this.toTextFallback(message);
 
     if (!text) {
       this.logger.warn(`WAHA send: empty message for ${chatId}, skipping`);
@@ -52,7 +74,7 @@ export class WahaWhatsappService implements WhatsappProvider {
     }
 
     try {
-      this.logger.debug(`WAHA send to=${chatId} template=${input.templateId ?? 'none'}`);
+      this.logger.debug(`WAHA send to=${chatId} type=${message.type}`);
 
       const payload: Record<string, unknown> = {
         chatId,
@@ -82,6 +104,36 @@ export class WahaWhatsappService implements WhatsappProvider {
         this.logger.error('WAHA Error: ' + String(error));
       }
       return { success: false, data: null };
+    }
+  }
+
+  private toTextFallback(message: OutboundMessage): string {
+    switch (message.type) {
+      case 'text':
+        return message.body;
+      case 'buttons':
+        return (
+          message.fallbackText ??
+          `${message.body}\n${message.buttons.map((b, i) => `${i + 1}. ${b.title}`).join('\n')}`
+        );
+      case 'list':
+        return (
+          message.fallbackText ??
+          `${message.body}\n${message.sections
+            .flatMap((s) => s.rows)
+            .map((r, i) => `${i + 1}. ${r.title}`)
+            .join('\n')}`
+        );
+      case 'document':
+        return message.fallbackText ?? message.caption ?? message.link ?? message.filename;
+      case 'link':
+        return `${message.body}\n${message.url}`;
+      case 'flow':
+        return message.fallbackText;
+      case 'template':
+        return this.renderTemplateMessage(message.templateName, message.bodyParams);
+      default:
+        return '';
     }
   }
 

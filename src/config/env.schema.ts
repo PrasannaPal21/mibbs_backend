@@ -47,11 +47,26 @@ export const envSchema = z.object({
   OPENAI_API_KEY: z.string().optional().default(''),
   OPENAI_MODEL: z.string().default('gpt-4o-mini'),
 
+  // Public web app origin used for WhatsApp → web handoff links.
+  // Falls back to the first CORS_ORIGINS entry when empty.
+  FRONTEND_BASE_URL: z.string().optional().default(''),
+
   WHATSAPP_PROVIDER: z.enum(['meta', 'msg91', 'waha', 'stub']).default('stub'),
   WHATSAPP_META_PHONE_NUMBER_ID: z.string().optional().default(''),
   WHATSAPP_META_ACCESS_TOKEN: z.string().optional().default(''),
   WHATSAPP_META_APP_ID: z.string().optional().default(''),
   WHATSAPP_META_APP_SECRET: z.string().optional().default(''),
+  WHATSAPP_META_VERIFY_TOKEN: z.string().optional().default(''),
+  WHATSAPP_META_API_VERSION: z.string().optional().default('v21.0'),
+  WHATSAPP_META_WABA_ID: z.string().optional().default(''),
+  // Optional approved template names for proactive (off-session) sends.
+  WHATSAPP_META_TEMPLATE_OTP: z.string().optional().default(''),
+  WHATSAPP_META_TEMPLATE_PLAN_READY: z.string().optional().default(''),
+  WHATSAPP_META_TEMPLATE_SPEND_LOGGED: z.string().optional().default(''),
+  // Bot conversation session TTL (seconds) and webhook event dedup TTL.
+  WHATSAPP_SESSION_TTL_SEC: z.coerce.number().int().positive().default(86_400),
+  WHATSAPP_EVENT_DEDUP_TTL_SEC: z.coerce.number().int().positive().default(172_800),
+  WHATSAPP_HANDOFF_TTL_SEC: z.coerce.number().int().positive().default(900),
   // WAHA (WhatsApp HTTP API) integration
   WAHA_BASE_URL: z.string().optional().default('http://localhost:3000'),
   WAHA_SESSION: z.string().optional().default('default'),

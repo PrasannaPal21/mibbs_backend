@@ -35,6 +35,7 @@
     "@nestjs/terminus": "^10.2.3",
     "@nestjs/throttler": "^6.1.1",
     "@prisma/client": "^5.22.0",
+    "axios": "^1.22.0",
     "bcrypt": "^5.1.1",
     "bullmq": "^5.12.0",
     "class-transformer": "^0.5.1",
